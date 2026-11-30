@@ -383,7 +383,8 @@ bool IwxDevice::alloc_rings(std::string &error) {
 #endif
 
   _ctxt_info = _dma.alloc(std::max(sizeof(iwx_context_info), sizeof(iwx_context_info_gen3)), 4096);
-  /* Receive: free list, used list, status word, 512 buffers (4 KiB default, 8 KiB with --he80). */
+  /* Receive: free list, used list and status word; the 512 buffers come last
+   * (see below), after the rings have taken their adjacent runs. */
   _rx_free = _dma.alloc(IWX_RX_MQ_RING_COUNT * (gen3() ? sizeof(iwx_rx_transfer_desc) : sizeof(uint64_t)), 256);
   _rx_used = _dma.alloc(IWX_RX_MQ_RING_COUNT * rx_used_elem, 256);
   _rx_stat = _dma.alloc(sizeof(iwx_rb_status), 16);
@@ -391,16 +392,6 @@ bool IwxDevice::alloc_rings(std::string &error) {
     error = "out of DMA memory for the rings";
     return false;
   }
-  _rx_bufs.resize(IWX_RX_MQ_RING_COUNT);
-  for (unsigned i = 0; i < IWX_RX_MQ_RING_COUNT; i++) {
-    _rx_bufs[i] = _rx_buf_bytes == 8192 ? _dma.alloc(8192, 4096) : _dma.alloc_page();
-    if (!_rx_bufs[i]) {
-      error = "out of DMA memory for receive buffers";
-      return false;
-    }
-    post_rx_buf(i);
-  }
-
   const auto make_ring = [&](TxRing &ring, unsigned count, unsigned qid, size_t payload) {
     ring.count = count;
     ring.qid = qid;
@@ -441,6 +432,19 @@ bool IwxDevice::alloc_rings(std::string &error) {
   if (_opt.aggregate && !make_ring(_aggq, kAggQueueSize, 0, kTxPayloadSlot)) {
     _log("aggregate: no DMA memory for its ring; sending without A-MPDU");
     _aggq = TxRing{};
+  }
+  /* Receive buffers last: 512 single pages fragment the pool, and a ring needs
+   * up to eight physically adjacent pages. Carving the rings first leaves them
+   * a run even when reserve_runs() could not plan one (#170: a card reported
+   * "longest remaining run 7; 8 needed" at bring-up). */
+  _rx_bufs.resize(IWX_RX_MQ_RING_COUNT);
+  for (unsigned i = 0; i < IWX_RX_MQ_RING_COUNT; i++) {
+    _rx_bufs[i] = _rx_buf_bytes == 8192 ? _dma.alloc(8192, 4096) : _dma.alloc_page();
+    if (!_rx_bufs[i]) {
+      error = "out of DMA memory for receive buffers";
+      return false;
+    }
+    post_rx_buf(i);
   }
   _cmd_slots.resize(cmd_count);
   _cmd_big.resize(cmd_count);
