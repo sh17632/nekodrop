@@ -1107,7 +1107,9 @@ bool WifiStation::transmit_qos_agg(const uint8_t *da, uint16_t ethertype, const 
   std::memcpy(&f[4], _cfg.bssid, 6);
   std::memcpy(&f[10], _addr.data(), 6);
   std::memcpy(&f[16], da, 6);
-  const uint16_t sc = static_cast<uint16_t>(_dev.sta_tx_agg_seq() << 4);
+  /* One sequence space per TID: the aggregate continues where the single
+   * frames stopped, or the access point sees a jump and drops the frames (#88). */
+  const uint16_t sc = static_cast<uint16_t>((++_qos_seq) << 4);
   f[22] = static_cast<uint8_t>(sc);
   f[23] = static_cast<uint8_t>(sc >> 8);
   f[24] = 0; /* TID 0, normal ACK */
@@ -1689,8 +1691,10 @@ void WifiStation::tick(uint64_t now_us) {
         } else {
           _tx_ba_last_ask = now_us;
           std::vector<uint8_t> req(awdl::kAddbaResponseLength);
+          /* The starting sequence must be the next TID 0 sequence, not 0: the single
+           * frames have been counting up since association (#88). */
           awdl::build_addba_request(req.data(), _cfg.bssid, _addr.data(), _cfg.bssid, ++_tx_ba_token, 0, 64,
-                                    0, ++_mgmt_seq);
+                                    static_cast<uint16_t>((_qos_seq + 1) & 0xfff), ++_mgmt_seq);
           req[27] |= 0x01; /* A-MSDU supported */
           if (_pmf && _keys_installed) req[1] |= 0x40;
           if (_addba_answers.size() < 8) _addba_answers.push_back(std::move(req));
