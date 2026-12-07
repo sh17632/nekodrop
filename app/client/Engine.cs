@@ -51,7 +51,7 @@ public sealed class Engine
 
     // Capture the user's current choices on the dispatcher before starting Python on a worker.
     sealed record Options(string DeviceName, string SaveFolder, bool Ask, string ServiceId,
-                          string MediaFormat, bool AppleIdOn, string Receive);
+                          string MediaFormat, bool AppleIdOn, string Receive, bool StandbyBeacon);
 
     public async Task StartAsync(Settings s)
     {
@@ -60,7 +60,8 @@ public sealed class Engine
             s.ServiceId = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(6)).ToLowerInvariant();
             s.Save();
         }
-        var options = new Options(s.DeviceName, s.SaveFolder, s.Ask, s.ServiceId, s.MediaFormat, s.AppleIdOn, s.Receive);
+        var options = new Options(s.DeviceName, s.SaveFolder, s.Ask, s.ServiceId, s.MediaFormat, s.AppleIdOn, s.Receive,
+                                  s.StandbyBeacon);
         var process = await Task.Run(() => Launch(options));
         _process = process;
         _retiring = false;
@@ -112,6 +113,10 @@ public sealed class Engine
             psi.Environment["NEKODROP_IDENTITY"] = AppleIdentity.Dir;
             psi.Environment["NEKODROP_RECEIVE"] = s.Receive == "contacts" ? "contacts" : "everyone";
         }
+        // Standby beacon: the receiver advertises, and restarts the advertisement
+        // every StandbyBeacon.Seconds seconds so the phone keeps seeing it.
+        if (StandbyBeacon.Env(s.StandbyBeacon) is { } standby)
+            psi.Environment["NEKODROP_BLE_STANDBY"] = standby;
         return Process.Start(psi) ?? throw new InvalidOperationException("the engine did not start");
     }
 

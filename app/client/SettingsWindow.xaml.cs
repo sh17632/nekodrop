@@ -77,6 +77,7 @@ public partial class SettingsWindow : Window
         AutoConvertHeicBox.IsChecked = s.AutoConvertHeic;
         AutoCopyTextBox.IsChecked = s.AutoCopyReceivedText;
         StartupBox.IsChecked = s.StartWithWindows;
+        StandbyBeaconBox.IsChecked = s.StandbyBeacon;
         HotkeyBox.IsChecked = s.Hotkey;
         ShowSpeedBox.IsChecked = s.ShowTransferSpeed;
         DragFloatBox.IsChecked = s.DragFloatWindow;
@@ -593,6 +594,9 @@ public partial class SettingsWindow : Window
         s.AutoConvertHeic = AutoConvertHeicBox.IsChecked == true;
         s.AutoCopyReceivedText = AutoCopyTextBox.IsChecked == true;
         s.StartWithWindows = StartupBox.IsChecked == true;
+        var standbyBeacon = StandbyBeaconBox.IsChecked == true;
+        var standbyBeaconChanged = standbyBeacon != s.StandbyBeacon;
+        s.StandbyBeacon = standbyBeacon;
         var appleIdOn = AppleIdOnBox.IsChecked == true;
         var receive = appleIdOn && ReceiveContacts.IsChecked == true && AppleIdentity.Present ? "contacts" : "everyone";
         var receiveChanged = receive != s.Receive || appleIdOn != s.AppleIdOn;
@@ -693,7 +697,7 @@ public partial class SettingsWindow : Window
         if (finderChanged) A.ApplyFinderLook();
         if (dragFloatChanged) A.ApplyDragFloat();
         else if (dragDockChanged) A.RepositionDragFloat();
-        if (receiveChanged || mediaChanged) A.RestartEngine();
+        if (receiveChanged || mediaChanged || standbyBeaconChanged) A.RestartEngine();
         A.Window?.ShowMark();
         if (accentChanged) A.ApplyTheme();
         if (languageChanged) { A.ApplyLanguage(); Close(); return; }

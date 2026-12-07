@@ -115,6 +115,13 @@ public sealed class Settings
     public string AppleIdUserAgent { get; set; } = "";
     /// <summary>Who may send to this PC: "everyone", or "contacts" (needs AppleIdOn and an identity, see AppleId).</summary>
     public string Receive { get; set; } = "everyone";
+    /// <summary>
+    /// Keep the AirDrop Bluetooth advertisement fresh while only receiving, so
+    /// phones keep listing this PC (StandbyBeacon). Only meaningful in
+    /// Concurrent mode: in On-Demand the card is back with Windows when idle and
+    /// the engine is not running. Costs a little power, so off by default.
+    /// </summary>
+    public bool StandbyBeacon { get; set; }
     /// <summary>Nearby devices as a "radar" or a "list".</summary>
     public string DeviceView { get; set; } = "radar";
     /// <summary>

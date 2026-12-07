@@ -536,6 +536,8 @@
   "set.quickRelease.short": "On-demand mode only: returns the card to Windows ~5 s after a transfer finishes (ignoring passive BLE wake-ups for 15 s) instead of waiting the default 90 s idle timeout.",
   "set.idleTimeout": "On-demand idle timeout",
   "set.idleTimeout.short": "How long on-demand mode waits without a transfer before returning the Wi-Fi card to Windows (prevents accidental AirDrop wake-ups from holding the card too long).",
+  "set.standbyBeacon": "Stay discoverable while idle",
+  "set.standbyBeacon.short": "Concurrent mode only: re-sends the AirDrop Bluetooth advertisement every 60 seconds so iPhones and Macs keep listing this PC. On-demand mode has the card back with Windows, so there is nothing to keep alive. Uses a little more power.",
   "wifi.fallback": "Running on demand: {0}",
   "wifi.unsupported.24ghzOnly": "This Wi-Fi is 2.4 GHz only, and this card joins only 5 GHz beside AirDrop",
   "wifi.unsupported.tkipGroup": "This Wi-Fi is WPA/WPA2 mixed (TKIP for broadcasts), which Concurrent mode does not support yet",

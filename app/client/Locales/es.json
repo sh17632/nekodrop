@@ -791,5 +791,7 @@
   "store.online.countThemes": "{0} módulos, {1} temas.",
   "store.theme.use": "Usar",
   "store.theme.inUse": "En uso",
-  "store.theme.mismatch": "El tema descargado no es el que indica la tienda; no se instaló nada."
+  "store.theme.mismatch": "El tema descargado no es el que indica la tienda; no se instaló nada.",
+  "set.standbyBeacon": "Seguir visible en reposo",
+  "set.standbyBeacon.short": "Solo en modo simultáneo: reinicia el anuncio Bluetooth de AirDrop cada 60 segundos para que los iPhone y Mac sigan mostrando este PC. En modo bajo demanda la tarjeta ya está con Windows, así que no sirve de nada allí. Consume algo más de energía."
 }

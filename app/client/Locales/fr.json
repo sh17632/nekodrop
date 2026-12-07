@@ -791,5 +791,7 @@
   "store.online.countThemes": "{0} modules, {1} thèmes.",
   "store.theme.use": "Utiliser",
   "store.theme.inUse": "Utilisé",
-  "store.theme.mismatch": "Le thème téléchargé n'est pas celui indiqué par la boutique ; rien n'a été installé."
+  "store.theme.mismatch": "Le thème téléchargé n'est pas celui indiqué par la boutique ; rien n'a été installé.",
+  "set.standbyBeacon": "Rester visible au repos",
+  "set.standbyBeacon.short": "Mode simultané uniquement : renvoie l'annonce Bluetooth AirDrop toutes les 60 secondes pour que les iPhone et les Mac continuent d'afficher ce PC. En mode à la demande, la carte est rendue à Windows : l'option n'y sert à rien. Consomme un peu plus d'énergie."
 }

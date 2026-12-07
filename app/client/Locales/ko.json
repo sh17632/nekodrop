@@ -791,5 +791,7 @@
   "store.online.countThemes": "모듈 {0}개, 테마 {1}개.",
   "store.theme.use": "사용",
   "store.theme.inUse": "사용 중",
-  "store.theme.mismatch": "다운로드한 테마가 스토어에 표시된 것과 달라 설치하지 않았습니다."
+  "store.theme.mismatch": "다운로드한 테마가 스토어에 표시된 것과 달라 설치하지 않았습니다.",
+  "set.standbyBeacon": "대기 중에도 검색되도록 유지",
+  "set.standbyBeacon.short": "동시 연결 모드에서만 적용됩니다. 60초마다 AirDrop 블루투스 광고를 다시 보내 iPhone과 Mac의 AirDrop 목록에 이 PC가 계속 표시되게 합니다. 주문형 모드에서는 카드를 Windows에 돌려주므로 효과가 없습니다. 전력을 조금 더 사용합니다."
 }

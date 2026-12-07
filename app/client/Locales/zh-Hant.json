@@ -791,5 +791,7 @@
   "store.online.countThemes": "共 {0} 個模組、{1} 個主題。",
   "store.theme.use": "使用",
   "store.theme.inUse": "使用中",
-  "store.theme.mismatch": "下載到的主題和商店裡寫的不一致，沒有安裝。"
+  "store.theme.mismatch": "下載到的主題和商店裡寫的不一致，沒有安裝。",
+  "set.standbyBeacon": "待機時保持可被發現",
+  "set.standbyBeacon.short": "只影響「同時連 Wi-Fi」：每 60 秒重新發送一次 AirDrop 的藍牙廣播，讓 iPhone / Mac 的 AirDrop 列表一直顯示這台電腦。按需模式已把網卡還給 Windows，無需也無法使用。會多耗一點電。"
 }

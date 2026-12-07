@@ -1569,7 +1569,12 @@ _hook('receiver.py', [
 # device's AirDrop list shows only peers whose Bluetooth advertisement it has
 # seen; today the beacon starts only while the client looks for receivers
 # (sender.Beacon in the looking path), so a PC that is just receiving is
-# invisible to iOS 18 / macOS 15 (#51).  Off unless NEKODROP_BLE_STANDBY=1.
+# invisible to iOS 18 / macOS 15 (#51).  The value is the pulse interval in
+# seconds: a publisher that simply stays started is not seen by iOS for long
+# (measured 2026-12-07: the phone dropped the PC after a minute or two while the
+# publisher's process and status stayed healthy, and one stop/start brought it
+# back at once), so the beacon restarts itself every that many seconds.  Unset
+# or 0 keeps the beacon off.
 _hook('engine.py', [
     (
         '        self.announcer = None' + NL + '        self._said = None' + NL,
@@ -1583,9 +1588,10 @@ _hook('engine.py', [
         '        self._say(True)' + NL,
         "        logging.info('receiving as %s on port %d into %s', self.settings.name," + NL +
         "                     self.settings.port, self.settings.dest)" + NL +
-        "        if os.environ.get('NEKODROP_BLE_STANDBY') == '1':" + NL +
+        "        standby = os.environ.get('NEKODROP_BLE_STANDBY') or ''" + NL +
+        '        if standby.isdigit() and int(standby) > 0:' + NL +
         '            try:' + NL +
-        "                self.beacon = sender.Beacon(standby_pulse=0, role='standby')" + NL +
+        "                self.beacon = sender.Beacon(standby_pulse=max(int(standby), 15), role='standby')" + NL +
         '                self.beacon.__enter__()' + NL +
         '            except Exception as error:  # noqa: BLE001' + NL +
         "                logging.warning('standby beacon failed: %s', error)" + NL +

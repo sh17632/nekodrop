@@ -116,7 +116,7 @@ nekodrop 启动一分钟后检查 GitHub 上有没有新版本，之后每 6 小
 - **高吞吐模式（Wi-Fi 6 HE80 + MTU 1500）**（参考 [`YiHoooong/owly`](https://github.com/YiHoooong/owly/tree/feat/windows-mtkradio)）：在 5 GHz 80 MHz 下广播 Apple AWDL Wi-Fi 6（HE80）能力并将 `awdl0` MTU 提至 `1500`。配合 4+4 MiB 无锁共享内存数据面、8 KiB 接收 DMA、8 MiB Wintun 环、`ev_win.c` 公平轮询与流式接收，AX201 实测双向均可达到 **50+ MiB/s（约 53 MB/s）**。
 - **Wi-Fi 和 AirDrop 不在同一信道时按苹果的方式分时**：告诉 iPhone 电脑什么时候在路由器那边。nekodrop 连的 Wi-Fi 在另一个 5 GHz 信道时，一台 AX211 不开它一个 AirDrop 帧都收不到（[#35](../../../issues/35)）；一台 AX200 上速度时快时慢（[#4](../../../issues/4)）。
 - **更快解锁被动 5 GHz 信道**：更早扫描，让拒绝国家码的网卡更快可以发射（[#11](../../../issues/11)）。
-- **待机 BLE 广播（`NEKODROP_BLE_STANDBY=1`）**：可选环境变量开关（[#69](../../../pull/69)，默认关闭），开启后可在接收待命时维持低占空比 BLE AirDrop 广播。
+- **待机时保持可被发现（`NEKODROP_BLE_STANDBY`）**：在 *设置 → 网络与接收* 打开（默认关闭，只对「同时连 Wi-Fi」有意义）。接收待命时持续发 AirDrop 的蓝牙广播，并每 60 秒重开一次广播（停 2.5 秒）——实测一直开着而不重开时，iPhone 一两分钟后就不再把这台电脑列在隔空投送里，重开一次立刻恢复。环境变量（[#69](../../../pull/69)）的值是重开间隔的秒数，小于 15 按 15 算。按需模式下网卡已还给 Windows，此选项不起作用。会增加少量功耗。
 
 ### 设备列表里看不到对方
 

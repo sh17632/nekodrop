@@ -791,5 +791,7 @@
   "store.online.countThemes": "モジュール {0} 個、テーマ {1} 個。",
   "store.theme.use": "使用",
   "store.theme.inUse": "使用中",
-  "store.theme.mismatch": "ダウンロードしたテーマがストアの記載と一致しないため、インストールしませんでした。"
+  "store.theme.mismatch": "ダウンロードしたテーマがストアの記載と一致しないため、インストールしませんでした。",
+  "set.standbyBeacon": "待機中も検出可能にする",
+  "set.standbyBeacon.short": "「Wi-Fi 同時接続」でのみ有効：AirDrop の Bluetooth 広告を 60 秒ごとに送り直し、iPhone / Mac の AirDrop 一覧にこの PC を表示し続けます。オンデマンドではカードを Windows に返しているため効果はありません。消費電力が少し増えます。"
 }

@@ -33,6 +33,7 @@ static class SelfTests
         new("--protocol-host-selftest", _ => ProtocolHostSelfTest.Run()),
         new("--theme-selftest", _ => ThemeSelfTest.Run()),
         new("--modules-selftest", _ => ModulesSelfTest.Run()),
+        new("--standby-beacon-selftest", _ => StandbyBeaconSelfTest.Run()),
         new("--plugin-selftest", _ => PluginSelfTest.Run()),
         new("--module-sandbox-selftest", a => ModuleSandboxSelfTest.Run(a.Length > 1 ? a[1] : null)),
         new("--xiaomi-selftest", _ => XiaomiShareSelfTest.RunAsync().GetAwaiter().GetResult()),

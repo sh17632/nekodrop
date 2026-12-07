@@ -686,6 +686,8 @@ public static class L
         ["set.quickRelease.short"] = ("仅对按需模式生效：收发完成后约 5 秒即归还网卡给 Windows（并在 15 秒内忽略旁边设备的被动蓝牙唤醒），不用等默认 90 秒空闲超时。", "On-demand mode only: returns the card to Windows ~5 s after a transfer finishes (ignoring passive BLE wake-ups for 15 s) instead of waiting the default 90 s idle timeout."),
         ["set.idleTimeout"] = ("按需模式空闲超时时长", "On-demand idle timeout"),
         ["set.idleTimeout.short"] = ("按需模式被唤醒后若没有传输，等待多久自动把网卡还给 Windows（防止误触隔空投送菜单导致长时间断网）。", "How long on-demand mode waits without a transfer before returning the Wi-Fi card to Windows (prevents accidental AirDrop wake-ups from holding the card too long)."),
+        ["set.standbyBeacon"] = ("待机时保持可被发现", "Stay discoverable while idle"),
+        ["set.standbyBeacon.short"] = ("只影响「同时连 Wi-Fi」：每 60 秒重新发一次隔空投送的蓝牙广播，让 iPhone / Mac 的隔空投送列表一直显示这台电脑。按需模式网卡已归还，无需也无法使用。会多耗一点电。", "Concurrent mode only: re-sends the AirDrop Bluetooth advertisement every 60 seconds so iPhones and Macs keep listing this PC. On-demand mode has the card back with Windows, so there is nothing to keep alive. Uses a little more power."),
         ["wifi.fallback"] = ("已改用按需：{0}", "Running on demand: {0}"),
         ["wifi.unsupported.24ghzOnly"] = ("当前 Wi-Fi 只有 2.4 GHz，这张网卡同时连 Wi-Fi 时只能连 5 GHz", "This Wi-Fi is 2.4 GHz only, and this card joins only 5 GHz beside AirDrop"),
         ["wifi.unsupported.tkipGroup"] = ("当前 Wi-Fi 是 WPA/WPA2 混合加密（广播用 TKIP），同时连 Wi-Fi 暂不支持", "This Wi-Fi is WPA/WPA2 mixed (TKIP for broadcasts), which Concurrent mode does not support yet"),
