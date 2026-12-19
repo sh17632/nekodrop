@@ -9,7 +9,8 @@ use crate::{
 };
 use nekodrop_transfer::{
     atomic::{AsyncAtomicTempFile, AtomicTempFile},
-    names::sanitize_incoming_name,
+    names::sanitize_incoming_path,
+    paths::is_inside_folder,
     progress::{ProgressTracker, TransferCancellation},
     time::{FileTimestampSet, FileTimestamps},
 };
@@ -19,7 +20,7 @@ use std::{
     collections::{BTreeMap, HashMap},
     io,
     net::IpAddr,
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::{atomic::AtomicBool, Arc, Mutex},
     time::{Duration, Instant},
 };
@@ -59,7 +60,8 @@ impl Config {
     }
 }
 struct RxFile {
-    name: String,
+    /// Safe relative components; the final component is the file name.
+    path: Vec<String>,
     size: u64,
     token: String,
     hash: Option<String>,
@@ -82,7 +84,7 @@ impl RxFile {
                 .and_then(FileTimestamps::parse_iso_utc)
         };
         Some(Self {
-            name: sanitize_incoming_name(f["fileName"].as_str().unwrap_or("file")),
+            path: sanitize_incoming_path(f["fileName"].as_str().unwrap_or("file")),
             size: if f["size"].is_null() {
                 0
             } else {
@@ -100,12 +102,45 @@ impl RxFile {
             uploading: false,
         })
     }
-    fn save(&mut self, file: AtomicTempFile, preserve: bool) -> io::Result<()> {
-        let path = file.commit(&self.name)?;
+    fn leaf(&self) -> &str {
+        self.path.last().map(String::as_str).unwrap_or("file")
+    }
+    fn relative(&self) -> String {
+        self.path.join("/")
+    }
+    fn directory(&self, folder: &Path) -> io::Result<PathBuf> {
+        let mut target = folder.to_path_buf();
+        for component in &self.path[..self.path.len().saturating_sub(1)] {
+            target.push(component);
+        }
+        if self.path.len() > 1 {
+            if !is_inside_folder(&target, folder) {
+                return Err(io::ErrorKind::PermissionDenied.into());
+            }
+            std::fs::create_dir_all(&target)?;
+            if !is_inside_folder(&target, folder) {
+                return Err(io::ErrorKind::PermissionDenied.into());
+            }
+        }
+        Ok(target)
+    }
+    fn save(&mut self, file: AtomicTempFile, folder: &Path, preserve: bool) -> io::Result<()> {
+        let directory = self.directory(folder)?;
+        let path = if self.path.len() > 1 {
+            file.commit_in(&directory, self.leaf())?
+        } else {
+            file.commit(self.leaf())?
+        };
         if preserve && self.times.has_any() {
             FileTimestamps::apply_received(&path, self.times, false);
         }
-        self.saved = Some(path.file_name().unwrap().to_string_lossy().into_owned());
+        let mut saved = self.path.clone();
+        if let Some(name) = path.file_name() {
+            if let Some(last) = saved.last_mut() {
+                *last = name.to_string_lossy().into_owned();
+            }
+        }
+        self.saved = Some(saved.join("/"));
         Ok(())
     }
 }
@@ -354,7 +389,7 @@ impl Engine {
                 return status(400);
             };
             total = sum;
-            list.push(json!({"name":file.name,"type":f["fileType"].as_str().unwrap_or("application/octet-stream")}));
+            list.push(json!({"name":file.relative(),"type":f["fileType"].as_str().unwrap_or("application/octet-stream")}));
             files.insert(id.to_owned(), file);
         }
         if files.is_empty() {
@@ -423,8 +458,10 @@ impl Engine {
                 }) {
                     return Ok(status(422));
                 }
+                let folder = s.folder.clone();
+                let preserve = s.preserve;
                 for file in s.files.values_mut() {
-                    file.save(AtomicTempFile::new(&s.folder, 0, false)?, s.preserve)?;
+                    file.save(AtomicTempFile::new(&folder, 0, false)?, &folder, preserve)?;
                 }
                 self.emit(s.stored());
                 return Ok(status(204));
@@ -513,13 +550,15 @@ impl Engine {
         };
         let file = s.files.get_mut(fid).unwrap();
         file.end_upload();
+        let folder = s.folder.clone();
+        let preserve = s.preserve;
         let saved = result.and_then(|temp| {
             if let Some(expected) = hash {
                 if !expected.eq_ignore_ascii_case(&temp.sha256().unwrap()) {
                     return Ok(false);
                 }
             }
-            file.save(temp, s.preserve)?;
+            file.save(temp, &folder, preserve)?;
             Ok(true)
         });
         match saved {
