@@ -40,15 +40,18 @@ impl Staging {
     fn digest(&self) -> Option<String> {
         self.hash.clone().map(|h| hex::encode(h.finalize()))
     }
-    fn publish(mut self, name: &str) -> io::Result<PathBuf> {
+    fn publish(mut self, directory: &Path, name: &str) -> io::Result<PathBuf> {
         let name = sanitize_incoming_name(name);
         if !is_inside_folder(&self.path, &self.folder)
             || crate::store::is_reparse_point(&self.path.symlink_metadata()?)
         {
             return Err(io::ErrorKind::PermissionDenied.into());
         }
+        if directory != self.folder.as_path() && !is_inside_folder(directory, &self.folder) {
+            return Err(io::ErrorKind::PermissionDenied.into());
+        }
         loop {
-            let dest = unique_destination_path(&self.folder, &name);
+            let dest = unique_destination_path(directory, &name);
             if !is_inside_folder(&dest, &self.folder) {
                 return Err(io::ErrorKind::PermissionDenied.into());
             }
@@ -102,10 +105,15 @@ impl AtomicTempFile {
     pub fn sha256(&self) -> Option<String> {
         self.stage.digest()
     }
-    pub fn commit(mut self, name: &str) -> io::Result<PathBuf> {
+    pub fn commit(self, name: &str) -> io::Result<PathBuf> {
+        let folder = self.stage.folder.clone();
+        self.commit_in(&folder, name)
+    }
+    /// Commit into an existing directory below the folder passed to `new`.
+    pub fn commit_in(mut self, directory: &Path, name: &str) -> io::Result<PathBuf> {
         self.flush()?;
         drop(self.file);
-        self.stage.publish(name)
+        self.stage.publish(directory, name)
     }
 }
 impl Write for AtomicTempFile {
