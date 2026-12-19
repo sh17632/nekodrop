@@ -165,6 +165,68 @@ pub fn sanitize_incoming_name_with_fallback(raw: &str, fallback: &str) -> String
     name
 }
 
+/// Limits for a relative path received from a sender. Each component still
+/// follows the incoming-name length limit; these bound the directory tree as
+/// a whole.
+pub const MAX_INCOMING_PATH_SEGMENTS: usize = 64;
+pub const MAX_INCOMING_PATH_UNITS: usize = 1024;
+
+fn strip_drive_prefix(segment: &str) -> &str {
+    let bytes = segment.as_bytes();
+    if bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' {
+        &segment[2..]
+    } else {
+        segment
+    }
+}
+
+fn path_units(segments: &[String]) -> usize {
+    segments
+        .iter()
+        .map(|segment| utf16_len(segment))
+        .sum::<usize>()
+        + segments.len().saturating_sub(1)
+}
+
+/// Reduces a sender-controlled relative path to safe components.
+///
+/// Both separators split directories; empty, `.` and `..` components are
+/// dropped; a drive prefix on the first component is removed; every remaining
+/// component uses the same normalization as [`sanitize_incoming_name`]. The
+/// result has no root or parent component, so joining it below a save folder
+/// cannot escape that folder. A path without a usable name falls back to
+/// `file`.
+pub fn sanitize_incoming_path(raw: &str) -> Vec<String> {
+    let unified = raw.replace('\\', "/");
+    let mut parts: Vec<&str> = unified
+        .split('/')
+        .filter(|segment| !segment.is_empty() && *segment != "." && *segment != "..")
+        .collect();
+    if let Some(first) = parts.first_mut() {
+        *first = strip_drive_prefix(first);
+    }
+    let mut parts: Vec<&str> = parts
+        .into_iter()
+        .filter(|segment| !segment.is_empty())
+        .collect();
+    let leaf = match parts.pop() {
+        Some(leaf) => sanitize_incoming_name_with_fallback(leaf, "file"),
+        None => "file".to_owned(),
+    };
+    let mut out: Vec<String> = parts
+        .into_iter()
+        .filter_map(|directory| {
+            let directory = sanitize_incoming_name_with_fallback(directory, "");
+            (!directory.is_empty()).then_some(directory)
+        })
+        .collect();
+    out.push(leaf);
+    while out.len() > MAX_INCOMING_PATH_SEGMENTS || path_units(&out) > MAX_INCOMING_PATH_UNITS {
+        out.remove(0);
+    }
+    out
+}
+
 fn parse_sendable_url(url: &str) -> bool {
     let Some((scheme, rest)) = url.split_once("://") else {
         return false;
