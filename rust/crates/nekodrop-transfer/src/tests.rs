@@ -110,6 +110,25 @@ fn incoming_paths() {
 }
 
 #[test]
+fn commit_into_subdirectory() {
+    let dir = temp();
+    let root = dir.path();
+    let nested = root.join("folder").join("nested");
+    fs::create_dir_all(&nested).unwrap();
+    let mut writer = AtomicTempFile::new(root, 1, false).unwrap();
+    writer.write_all(b"x").unwrap();
+    let path = writer.commit_in(&nested, "file.txt").unwrap();
+    assert_eq!(path, nested.join("file.txt"));
+    assert_eq!(fs::read(&path).unwrap(), b"x");
+
+    let outside = temp();
+    let mut writer = AtomicTempFile::new(root, 1, false).unwrap();
+    writer.write_all(b"y").unwrap();
+    assert!(writer.commit_in(outside.path(), "file.txt").is_err());
+    assert!(!outside.path().join("file.txt").exists());
+}
+
+#[test]
 fn missing_prefixes_and_escape() {
     let dir = temp();
     let root = dir.path().join("inner");
