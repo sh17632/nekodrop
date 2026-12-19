@@ -324,6 +324,79 @@ async fn chunked_upload() {
 }
 
 #[tokio::test]
+async fn nested_upload_keeps_directories() {
+    timeout(Duration::from_secs(8), nested_upload())
+        .await
+        .unwrap();
+}
+
+async fn nested_upload() {
+    let dir = temp().unwrap();
+    let (engine, mut events) = fixture();
+    let mut config = Config::new("Rx".into(), dir.path().into());
+    config.take_all = true;
+    engine.configure(config);
+    let server = listener().await;
+    let endpoint = Endpoint {
+        addr: server.local_addr().unwrap(),
+        https: false,
+        fingerprint: "plain".into(),
+    };
+    let task = tokio::spawn(engine.clone().serve(server));
+    let files = [
+        ("a", "dir/one/hello.txt", b"hello".as_slice()),
+        ("b", "dir/two/hello.txt", b"world".as_slice()),
+    ];
+    let mut entries = serde_json::Map::new();
+    for &(id, name, data) in &files {
+        entries.insert(
+            id.into(),
+            json!({
+                "fileName": name,
+                "size": data.len(),
+                "sha256": hex::encode_upper(Sha256::digest(data)),
+            }),
+        );
+    }
+    let prepare = json!({"files": entries}).to_string();
+    let (status, reply) = endpoint
+        .post(&engine.identity, "prepare-upload", prepare.as_bytes())
+        .await
+        .unwrap();
+    assert_eq!(status, 200);
+    let session = reply["sessionId"].as_str().unwrap();
+    for &(id, name, data) in &files {
+        let token = reply["files"][id].as_str().unwrap();
+        let path = format!(
+            "upload?sessionId={}&fileId={}&token={}",
+            http::escape(session),
+            http::escape(id),
+            http::escape(token)
+        );
+        let mut wire = endpoint
+            .open(&engine.identity, &path, data.len() as u64, "text/plain")
+            .await
+            .unwrap();
+        wire.write_all(data).await.unwrap();
+        assert_eq!(http::response(&mut wire).await.unwrap().0, 200);
+        assert_eq!(fs::read(dir.path().join(name)).unwrap(), data);
+    }
+    assert!(!dir.path().join("hello.txt").exists());
+    let stored = loop {
+        let event = events.recv().await.unwrap();
+        if event["event"] == "stored" {
+            break event;
+        }
+    };
+    assert_eq!(
+        stored["names"],
+        json!(["dir/one/hello.txt", "dir/two/hello.txt"])
+    );
+    engine.shutdown();
+    task.await.unwrap();
+}
+
+#[tokio::test]
 async fn file_after_https_fallback() {
     timeout(Duration::from_secs(8), https_fallback())
         .await
